@@ -1,3 +1,9 @@
+## 0.1.1
+
+- `performanceCoreCount()`: the number of performance cores on a hybrid CPU (Windows, and Linux on Intel hybrid CPUs),
+  for `SessionOptions.intraOpThreads`. On a Core i9-12900K it more than halved the CPU time of one measured workload.
+  The default thread count is unchanged.
+
 ## 0.1.0
 
 - `OnnxRuntime` loads the library bundled by the build hook, or one at a path, and negotiates the C API version

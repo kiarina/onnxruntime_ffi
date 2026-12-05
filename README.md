@@ -13,7 +13,7 @@
 
 ## Status
 
-0.1.0. Checked on:
+0.1.1. Checked on:
 
 | Platform | Library bundled by default | Tests | Execution providers checked |
 |---|---|---|---|
@@ -97,7 +97,7 @@ comparison are in the [lab](https://github.com/kiarina/labs/tree/main/2026/12/05
 |---|---|---|
 | Mac Studio M4 Max | CPU | 115–126 ms (0.3 s to load) |
 | Mac Studio M4 Max | Core ML | about 100 ms, but **110–178 s** to convert the model on first load |
-| Core i9-12900K | CPU | 0.7–1.0 s |
+| Core i9-12900K | CPU | 0.7–1.0 s (0.39–0.43 s with 8 threads, see below) |
 | RTX 3080 Ti | DirectML | 0.05 s |
 
 Run through this package, the same graphs took 115–126 ms per window on the Mac CPU and 0.9–1.0 s on the Windows CPU
@@ -108,6 +108,26 @@ Windows DirectML pays off. Measure your own model: this is one workload.
 
 The Windows CPU numbers are from a program in the interactive desktop session. Run over plain SSH, the same program was
 about 5 times slower.
+
+## Choosing threads
+
+ONNX Runtime's default intra-op thread count uses every physical core. On a hybrid CPU (performance and efficiency
+cores, such as Intel's 12th generation and later) the efficiency cores can hold the work back. `performanceCoreCount()`
+returns the number of physical performance cores (Windows, and Linux on Intel hybrid CPUs), or null when the CPU is not
+hybrid or the platform is not covered (macOS), so you can pass it on:
+
+```dart
+final session = ort.createSession(
+  'model.onnx',
+  SessionOptions(intraOpThreads: performanceCoreCount()), // null keeps ONNX Runtime's default
+);
+```
+
+The package never changes the thread count by itself. For the ARDY Mini workload above on a Core i9-12900K (8
+performance + 8 efficiency cores), one window on the CPU took 0.94–1.06 s with the default and 0.39–0.43 s with 8
+threads (`performanceCoreCount()` returns 8 there), measured with the machine otherwise idle. Measure your own model;
+this is one workload ([lab](https://github.com/kiarina/labs/tree/main/2026/12/05/ardy-mini-native-onnx)). Apple
+silicon ran well with the default.
 
 ## The bundled library
 

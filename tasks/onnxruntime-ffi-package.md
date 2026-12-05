@@ -27,7 +27,7 @@ macOS・Windows で確かめて、オーナーの了承を得て pub.dev に出�
    すべて nuget.org から（GitHub の `microsoft/onnxruntime` は 404 だった）。利用者が自分の本体を渡す口（`library:`・`build: none`・`OnnxRuntime.open`）も置いた。C API の版は本体ごとに交渉する
 4. [x] 実行プロバイダ: CPU・DirectML・CoreML（と名前で任意のもの）。Mac では CPU を勧めると README に書いた
 5. [x] テスト: 小さな ONNX での単体テスト、`dart build cli` の実行ファイル。macOS（Mac Studio M4 Max）と Windows（Core i9-12900K + RTX 3080 Ti、デスクトップのセッションで DirectML も）で通した。CI（GitHub Actions の macOS・Windows・Linux）も通った
-6. [ ] 公開の文面と版をオーナーに見せて pub.dev に出す（`dart pub publish --dry-run` は通る。発行者もそのとき聞く。ライセンスは MIT に決まった。DirectML の条件は `THIRD_PARTY_NOTICES.md` に要約）
+6. [x] pub.dev に出す: 0.1.0 を公開した（2026-12-05、司令塔のエージェントが公開。タグ `v0.1.0`）。0.1.1（`performanceCoreCount()`）はタグ `v0.1.1` まで用意し、`dart pub publish --dry-run` は通った。公開は司令塔が行う（下の「次の一手」）
 
 ## 進み具合（2026-12-05）
 
@@ -42,7 +42,17 @@ macOS・Windows で確かめて、オーナーの了承を得て pub.dev に出�
     同じ時に Python の onnxruntime-directml 1.24.4（lab の `bench.py`）も 0.36〜0.38 秒だった。このパッケージの差ではない
   - 出力は全部有限で、形はデコーダーの 7 つの出力どおり（`foot_contacts` は bool）
 
+- **ハイブリッドの CPU のスレッド数（2026-12-05）:** Core i9-12900K（P コア 8・E コア 8）で、ほかのアプリを止めた状態の ARDY の 1 窓（CPU）は、
+  ONNX Runtime の既定のスレッド数で 0.94〜1.06 秒、`intra_op_num_threads = 8` で 0.39〜0.43 秒（司令塔の計測）。DirectML は GPU のメモリが空いていれば 0.042〜0.050 秒
+  （前の 0.38 秒はほかのアプリが VRAM を約 10.6 GB 持っていたため）。
+  これを受けて 0.1.1 で `performanceCoreCount()` を足した（Windows は `GetLogicalProcessorInformationEx` の効率クラスが最大のコアの数、Linux は `/sys/devices/cpu_core/cpus` の物理コア、
+  macOS は null）。既定のスレッド数は変えず、呼ぶ側が `SessionOptions(intraOpThreads: performanceCoreCount())` で選ぶ。
+  Windows の PC で 8 を返すことを確かめ（`ONNXRUNTIME_FFI_PERFORMANCE_CORES=8` でテスト）、全テストも通った。このパッケージの ARDY の 1 窓は 8 スレッドで 0.39〜0.55 秒、
+  既定で 0.90〜0.96 秒、DirectML で 0.049〜0.050 秒（このときも GPU のメモリはほかのアプリで 9.3 GB 使われていた）
+
 ## 未検証の懸念
+
+- `performanceCoreCount()` の Linux の経路（Intel のハイブリッドの `/sys/devices/cpu_core`）は、その CPU の Linux で動かしていない。AMD のハイブリッド（Zen 5c）は Linux で null になる
 
 - Linux arm64・Windows arm64 の本体は固定したが動かしていない。Linux x64 は CI だけ
 - DirectML の速さを、GPU のメモリが空いた状態でこのパッケージから測っていない（上のとおり Python と同じなので同じ数字になるはず）
@@ -56,6 +66,9 @@ macOS・Windows で確かめて、オーナーの了承を得て pub.dev に出�
 
 ## 踏んだ落とし穴
 
+- **pub.dev は `hook/` に `build.dart` 以外のファイルを置けない**（0.1.0 の公開で「Hook files are experimental and hook/src/binaries.dart is not allowed yet」と断られた。
+  `dart pub publish --dry-run` では出ない）。hook の補助のコードを `hook_src/` に移した（`AGENTS.md` の落とし穴）
+
 - GitHub の macOS の runner で、`dart test`（Dart 3.14.2）が同梱の dylib に `codesign --force --sign -` をかけるところで失敗した（「timestamps differ by 181 seconds」）。
   時計ではなく、1.32.0 の dylib の Microsoft の署名の中の時刻と timestamp が 181 秒ずれていることが原因（手元の codesign は警告だけ）。hook で署名を外して ad hoc で付け直した
 - 最初の CI で `dart analyze` が `tool/ffigen/` を見て失敗した（そこだけ別の pubspec で、`pub get` していない）。`analysis_options.yaml` で除いた
@@ -63,5 +76,5 @@ macOS・Windows で確かめて、オーナーの了承を得て pub.dev に出�
 
 ## 次の一手
 
-- `ardy_mini` の lab の写しを、このパッケージの path 依存に載せ替えて照合を通す（口を直すところが出たらここで直す）
-- オーナーに公開の文面（README・CHANGELOG・版 0.1.0）と Windows の既定（DirectML 版）を見せ、了承を得たら版を `0.1.0` にして `dart pub publish`、タグ `v0.1.0`
+- 0.1.1 を `dart pub publish` で出す（版・CHANGELOG・タグ `v0.1.1` は用意済み。dry-run は通った）。サブエージェントは伝言の承認では公開しないため、司令塔が行う
+- `ardy_mini` の lab の写しを、このパッケージに載せ替えて照合を通す（口を直すところが出たらここで直す）。推論ノードでは Windows の CPU のとき `performanceCoreCount()` を渡す
