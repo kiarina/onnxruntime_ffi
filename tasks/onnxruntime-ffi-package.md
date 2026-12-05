@@ -27,7 +27,7 @@ macOS・Windows で確かめて、オーナーの了承を得て pub.dev に出�
    すべて nuget.org から（GitHub の `microsoft/onnxruntime` は 404 だった）。利用者が自分の本体を渡す口（`library:`・`build: none`・`OnnxRuntime.open`）も置いた。C API の版は本体ごとに交渉する
 4. [x] 実行プロバイダ: CPU・DirectML・CoreML（と名前で任意のもの）。Mac では CPU を勧めると README に書いた
 5. [x] テスト: 小さな ONNX での単体テスト、`dart build cli` の実行ファイル。macOS（Mac Studio M4 Max）と Windows（Core i9-12900K + RTX 3080 Ti、デスクトップのセッションで DirectML も）で通した。CI（GitHub Actions の macOS・Windows・Linux）も通った
-6. [x] pub.dev に出す: 0.1.0 を公開した（2026-12-05、司令塔のエージェントが公開。タグ `v0.1.0`）。0.1.1（`performanceCoreCount()`）はタグ `v0.1.1` まで用意し、`dart pub publish --dry-run` は通った。公開は司令塔が行う（下の「次の一手」）
+6. [x] pub.dev に出す: 0.1.0 を公開した（2026-12-05、司令塔のエージェントが公開。タグ `v0.1.0`）。0.1.1（`performanceCoreCount()`）も公開した（同日、タグ `v0.1.1`）
 
 ## 進み具合（2026-12-05）
 
@@ -76,5 +76,6 @@ macOS・Windows で確かめて、オーナーの了承を得て pub.dev に出�
 
 ## 次の一手
 
-- 0.1.1 を `dart pub publish` で出す（版・CHANGELOG・タグ `v0.1.1` は用意済み。dry-run は通った）。サブエージェントは伝言の承認では公開しないため、司令塔が行う
-- `ardy_mini` の lab の写しを、このパッケージに載せ替えて照合を通す（口を直すところが出たらここで直す）。推論ノードでは Windows の CPU のとき `performanceCoreCount()` を渡す
+- **オーナーの作業: pub.dev の発行者を `kiarina.dev` へ移す**（今は個人のアカウントで出ている。pub.dev のパッケージの「Admin」から。flutter_vrm・tts_pcm と同じ発行者）
+- `ardy_mini` 0.1.0 はこのパッケージの 0.1.1 に依存して公開済み（2026-12-05）。口を変えるときは、先にこちらを出してから `ardy_mini` を上げる
+- Linux arm64・Windows arm64・Xcode のコマンドラインツールが無い Mac は未確認（上の「未検証の懸念」）
