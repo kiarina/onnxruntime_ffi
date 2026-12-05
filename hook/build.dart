@@ -3,7 +3,7 @@
 // DirectML.dll as `package:onnxruntime_ffi/directml`).
 //
 // The files are downloaded from nuget.org on the first build, checked against
-// the SHA-256 pinned in hook/src/binaries.dart, and kept in the hook's shared
+// the SHA-256 pinned in hook_src/binaries.dart, and kept in the hook's shared
 // output directory. Nothing outside the hook's own directories is bundled:
 // a user-supplied library is copied in first.
 //
@@ -24,8 +24,8 @@ import 'package:code_assets/code_assets.dart';
 import 'package:crypto/crypto.dart';
 import 'package:hooks/hooks.dart';
 
-import 'src/binaries.dart';
-import 'src/zip_entry.dart';
+import '../hook_src/binaries.dart';
+import '../hook_src/zip_entry.dart';
 
 const _builds = {'auto', 'cpu', 'directml', 'none'};
 

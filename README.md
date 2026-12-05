@@ -149,7 +149,7 @@ or `build: none`.
 
 ## Updating ONNX Runtime
 
-Maintainers: `hook/src/binaries.dart` pins the packages, files and SHA-256 values. Change the versions, run
+Maintainers: `hook_src/binaries.dart` pins the packages, files and SHA-256 values. Change the versions, run
 `dart run tool/pin_binaries.dart` to get the new values, and if the CPU build's version changed, put its headers in
 `third_party/onnxruntime/include/` and regenerate the bindings:
 

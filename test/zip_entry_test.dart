@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
-import '../hook/src/zip_entry.dart';
+import '../hook_src/zip_entry.dart';
 
 void main() {
   final archive = File('test/fixtures/archive.zip').readAsBytesSync();

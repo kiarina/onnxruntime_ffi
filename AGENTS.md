@@ -6,7 +6,7 @@
 
 - `README.md`（公開向けの説明。API・対応表・hook の選び方・計測の数字）
 - `lib/onnxruntime_ffi.dart` と `lib/src/`（Dart の契約。ここが正典）
-- `hook/build.dart` と `hook/src/binaries.dart`（何を・どこから取り、どの SHA-256 で確かめるか）
+- `hook/build.dart` と `hook_src/binaries.dart`（何を・どこから取り、どの SHA-256 で確かめるか）
 - `tasks/`（残っている作業。1 タスク 1 ファイル）
 - `CHANGELOG.md`・`THIRD_PARTY_NOTICES.md`
 
@@ -32,9 +32,9 @@ CPU・CoreML・DirectML の比較と、fonnx の生成物を借りた最小の F
 - DirectML を足すときは、メモリのパターンを切り（`DisableMemPattern`）、逐次実行（`ORT_SEQUENTIAL`）にしてから
   `OrtSessionOptionsAppendExecutionProvider_DML` を呼ぶ。その前に `DirectML.dll` を読み込んでおく（code asset は `DMLCreateDevice` の
   アドレスを取って読み込ませ、パスで開いたときは隣の `DirectML.dll`）。1.24.4 は自分の隣の DirectML.dll を自分で見つけた（読み込みなしでも動いた）が、保険として残す
-- 本体はすべて nuget.org の Microsoft のパッケージから取る（`hook/src/binaries.dart` に URL・中のパス・大きさ・SHA-256 を固定）。
+- 本体はすべて nuget.org の Microsoft のパッケージから取る（`hook_src/binaries.dart` に URL・中のパス・大きさ・SHA-256 を固定）。
   1 つの nupkg に全 OS の本体が入っていて大きい（CPU 版は約 180 MB）ので、HTTP の Range で central directory とその 1 ファイルだけを取る
-  （`hook/src/zip_entry.dart`。Range に答えないサーバーなら全体を落として同じことをする）。確かめるのは展開後のファイルの SHA-256
+  （`hook_src/zip_entry.dart`。Range に答えないサーバーなら全体を落として同じことをする）。確かめるのは展開後のファイルの SHA-256
 - 取ったファイルは hook の `outputDirectoryShared/downloads/` に置き、hook の出力ディレクトリへ写してから code asset にする。
   **`file:` に hook の外のパスを指さない**（Flutter が、同梱物が減ったときに写す元を消そうとする不具合がある）。利用者が渡す `library:` も写してから使う
 - **macOS の dylib は hook で署名を付け直す**（`codesign_allocate -r` で Microsoft の署名を外し、`codesign --sign -` で ad hoc）。
@@ -62,6 +62,8 @@ CPU・CoreML・DirectML の比較と、fonnx の生成物を借りた最小の F
 - README の対応表には、実際に確かめた OS と実行プロバイダだけを書く
 
 ## 踏んだ落とし穴
+
+- **pub.dev は `hook/` の中に `build.dart` 以外のファイルを許さない**（2026-12-05、0.1.0 の公開で「Hook files are experimental and `hook/src/binaries.dart` is not allowed yet」と断られた。`dart pub publish --dry-run` では出ない、サーバー側の確かめ）。hook の補助のコードは `hook_src/` に置く（fonnx と同じ形）
 
 - `github.com/microsoft/onnxruntime` が 404 を返した（2026-12-05。API・リリースの URL とも）。本体は nuget.org から取る形にした。
   pypi の `onnxruntime` は 1.32.0 で、nuget.org の `Microsoft.ML.OnnxRuntime` も 1.32.0 だった。1.32 の公式の本体に macOS x64 は無い

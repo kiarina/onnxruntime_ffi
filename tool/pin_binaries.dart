@@ -1,12 +1,12 @@
-// Downloads every file pinned in hook/src/binaries.dart and prints its size
+// Downloads every file pinned in hook_src/binaries.dart and prints its size
 // and SHA-256, marking the ones that differ from the pins. Run it after
 // changing a package version, and paste the new values into binaries.dart.
 //
 //   dart run tool/pin_binaries.dart
 import 'dart:io';
 
-import '../hook/src/binaries.dart';
-import '../hook/src/zip_entry.dart';
+import '../hook_src/binaries.dart';
+import '../hook_src/zip_entry.dart';
 
 Future<void> main() async {
   final temp = await Directory.systemTemp.createTemp('onnxruntime_ffi_pin');
