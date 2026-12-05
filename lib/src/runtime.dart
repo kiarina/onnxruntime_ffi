@@ -25,7 +25,9 @@ final class OnnxRuntime {
     version = resolved.version;
     _env = using((arena) {
       final out = arena<Pointer<OrtEnv>>();
-      _api.check(_api.createEnv(logLevel.value, 'onnxruntime_ffi'.toNativeUtf8(allocator: arena).cast(), out));
+      _api.check(
+        _api.createEnv(logLevel.value, 'onnxruntime_ffi'.toNativeUtf8(allocator: arena).cast(), out),
+      );
       return out.value;
     });
   }
@@ -80,7 +82,9 @@ final class OnnxRuntime {
     _checkOpen();
     return using((arena) {
       final path = Platform.isWindows
-          ? modelPath.toNativeUtf16(allocator: arena).cast<Char>() // ORTCHAR_T is wchar_t
+          ? modelPath
+                .toNativeUtf16(allocator: arena)
+                .cast<Char>() // ORTCHAR_T is wchar_t
           : modelPath.toNativeUtf8(allocator: arena).cast<Char>();
       return _newSession(options, arena, (native, out) => _api.createSession(_env, path, native, out));
     });
@@ -125,7 +129,9 @@ final class OnnxRuntime {
       _api.check(_api.setSessionGraphOptimizationLevel(native, options.graphOptimization.value));
       if (options.intraOpThreads case final n?) _api.check(_api.setIntraOpNumThreads(native, n));
       if (options.interOpThreads case final n?) _api.check(_api.setInterOpNumThreads(native, n));
-      if (options.logLevel case final level?) _api.check(_api.setSessionLogSeverityLevel(native, level.value));
+      if (options.logLevel case final level?) {
+        _api.check(_api.setSessionLogSeverityLevel(native, level.value));
+      }
       for (final provider in options.providers) {
         switch (provider) {
           case CpuExecutionProvider():
@@ -143,7 +149,12 @@ final class OnnxRuntime {
             _api.check(_api.disableMemPattern(native));
             _api.check(_api.setSessionExecutionMode(native, _executionSequential));
             _library.preloadDirectML();
-            _api.check(append.asFunction<Pointer<OrtStatus> Function(Pointer<OrtSessionOptions>, int)>()(native, deviceId));
+            _api.check(
+              append.asFunction<Pointer<OrtStatus> Function(Pointer<OrtSessionOptions>, int)>()(
+                native,
+                deviceId,
+              ),
+            );
           case CoreMLExecutionProvider():
             _appendNamed(native, 'CoreML', provider.options, arena);
           case NamedExecutionProvider(:final name, :final options):
@@ -157,7 +168,12 @@ final class OnnxRuntime {
     }
   }
 
-  void _appendNamed(Pointer<OrtSessionOptions> native, String name, Map<String, String> options, Arena arena) {
+  void _appendNamed(
+    Pointer<OrtSessionOptions> native,
+    String name,
+    Map<String, String> options,
+    Arena arena,
+  ) {
     final keys = arena<Pointer<Char>>(options.isEmpty ? 1 : options.length);
     final values = arena<Pointer<Char>>(options.isEmpty ? 1 : options.length);
     var i = 0;
@@ -195,7 +211,12 @@ final class OnnxRuntime {
 
 /// The name, element type and shape of a model input or output.
 final class TensorInfo {
-  const TensorInfo({required this.name, required this.type, required this.shape, required this.symbolicShape});
+  const TensorInfo({
+    required this.name,
+    required this.type,
+    required this.shape,
+    required this.symbolicShape,
+  });
 
   final String name;
 
@@ -356,7 +377,9 @@ final class Session implements Finalizable {
 
   List<TensorInfo> _infos({required bool input}) => using((arena) {
     final count = arena<Size>();
-    _api.check(input ? _api.sessionGetInputCount(_session, count) : _api.sessionGetOutputCount(_session, count));
+    _api.check(
+      input ? _api.sessionGetInputCount(_session, count) : _api.sessionGetOutputCount(_session, count),
+    );
     final result = <TensorInfo>[];
     for (var i = 0; i < count.value; i++) {
       final namePointer = arena<Pointer<Char>>();

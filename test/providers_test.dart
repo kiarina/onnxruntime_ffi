@@ -44,7 +44,10 @@ void main() {
       return;
     }
     expect(
-      () => ort.createSession('test/models/add.onnx', const SessionOptions(providers: [ExecutionProvider.directML()])),
+      () => ort.createSession(
+        'test/models/add.onnx',
+        const SessionOptions(providers: [ExecutionProvider.directML()]),
+      ),
       throwsA(isA<OrtLoadException>()),
     );
   });

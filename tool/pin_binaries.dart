@@ -28,7 +28,9 @@ Future<void> main() async {
         final size = out.lengthSync();
         final ok = sha == pinned.sha256 && size == pinned.size;
         if (!ok) mismatches++;
-        print('${ok ? 'ok ' : 'NEW'} $target ${pinned.package} ${pinned.entry}\n    size: $size,\n    sha256: \'$sha\',');
+        print(
+          '${ok ? 'ok ' : 'NEW'} $target ${pinned.package} ${pinned.entry}\n    size: $size,\n    sha256: \'$sha\',',
+        );
       }
     }
   } finally {

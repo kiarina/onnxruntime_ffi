@@ -24,7 +24,9 @@ void main(List<String> args) {
   final modelPath = args.elementAtOrNull(1);
 
   final ort = OnnxRuntime();
-  print('ONNX Runtime ${ort.version} (C API ${ort.apiVersion}), providers: ${ort.availableProviders.join(', ')}');
+  print(
+    'ONNX Runtime ${ort.version} (C API ${ort.apiVersion}), providers: ${ort.availableProviders.join(', ')}',
+  );
 
   final options = SessionOptions(providers: [provider]);
   final watch = Stopwatch()..start();

@@ -61,7 +61,9 @@ final class Tensor {
     if (shape.any((d) => d < 0)) throw ArgumentError.value(shape, 'shape', 'dimensions must not be negative');
     final count = shape.fold(1, (a, b) => a * b);
     if (count != data.lengthInBytes ~/ type.byteSize) {
-      throw ArgumentError('shape $shape needs $count elements, data has ${data.lengthInBytes ~/ type.byteSize}');
+      throw ArgumentError(
+        'shape $shape needs $count elements, data has ${data.lengthInBytes ~/ type.byteSize}',
+      );
     }
   }
 

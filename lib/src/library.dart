@@ -35,7 +35,12 @@ external Pointer<OrtStatus> _bundledAppendDml(Pointer<OrtSessionOptions> options
   symbol: 'DMLCreateDevice',
   assetId: _directMLAssetId,
 )
-external int _dmlCreateDevice(Pointer<Void> device, int flags, Pointer<Void> riid, Pointer<Pointer<Void>> out);
+external int _dmlCreateDevice(
+  Pointer<Void> device,
+  int flags,
+  Pointer<Void> riid,
+  Pointer<Pointer<Void>> out,
+);
 
 /// Where the library came from, and the few exported functions outside
 /// OrtApi.
@@ -93,9 +98,9 @@ final class _BundledLibrary extends OrtLibrary {
   @override
   void preloadDirectML() {
     try {
-      Native.addressOf<NativeFunction<Int32 Function(Pointer<Void>, Int32, Pointer<Void>, Pointer<Pointer<Void>>)>>(
-        _dmlCreateDevice,
-      );
+      Native.addressOf<
+        NativeFunction<Int32 Function(Pointer<Void>, Int32, Pointer<Void>, Pointer<Pointer<Void>>)>
+      >(_dmlCreateDevice);
     } on ArgumentError {
       // Not bundled; leave it to the DLL search path.
     }

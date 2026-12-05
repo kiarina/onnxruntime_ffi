@@ -125,7 +125,12 @@ _Entry? _findEntry(Uint8List directory, String name) {
     final commentLength = _u16(directory, o + 32);
     final entryName = String.fromCharCodes(directory, o + 46, o + 46 + nameLength);
     if (entryName == name) {
-      return _Entry(_u16(directory, o + 10), _u32(directory, o + 20), _u32(directory, o + 24), _u32(directory, o + 42));
+      return _Entry(
+        _u16(directory, o + 10),
+        _u32(directory, o + 20),
+        _u32(directory, o + 24),
+        _u32(directory, o + 42),
+      );
     }
     o += 46 + nameLength + extraLength + commentLength;
   }

@@ -13,7 +13,9 @@ import 'package:ffigen/ffigen.dart';
 
 Future<void> main() async {
   final root = Platform.script.resolve('../../');
-  final header = root.resolve('third_party/onnxruntime/include/onnxruntime_c_api.h');
+  final header = root.resolve(
+    'third_party/onnxruntime/include/onnxruntime_c_api.h',
+  );
   final generator = FfiGenerator(
     output: Output(
       dart: DartOutput(path: root.resolve('lib/src/bindings.g.dart')),
@@ -30,7 +32,10 @@ Future<void> main() async {
     input: Input(entryPoints: [header]),
     visitors: [
       Visitor(
-        struct: (node) => node.isIncluded = const {'OrtApi', 'OrtApiBase'}.contains(node.originalName),
+        struct: (node) => node.isIncluded = const {
+          'OrtApi',
+          'OrtApiBase',
+        }.contains(node.originalName),
         enumClass: (node) {
           // Enum parameters are generated as `unsigned int`, which is what the
           // compilers ONNX Runtime is built with use; the Dart enums are only
@@ -38,7 +43,8 @@ Future<void> main() async {
           node.isIncluded = node.originalName != 'idtype_t';
           node.silenceWarning = true;
         },
-        macroConstant: (node) => node.isIncluded = node.originalName == 'ORT_API_VERSION',
+        macroConstant: (node) =>
+            node.isIncluded = node.originalName == 'ORT_API_VERSION',
       ),
     ],
   );

@@ -42,7 +42,9 @@ void main() {
   test('int64', () {
     final session = ort.createSession(model('int64_mul'));
     addTearDown(session.close);
-    final y = session.run({'x': Tensor.int64([1, -2, 1 << 40], [3])})['y']!;
+    final y = session.run({
+      'x': Tensor.int64([1, -2, 1 << 40], [3]),
+    })['y']!;
     expect(y.type, TensorElementType.int64);
     expect(y.asInt64List(), [3, -6, 3 << 40]);
   });
@@ -51,7 +53,9 @@ void main() {
     final session = ort.createSession(model('greater'));
     addTearDown(session.close);
     expect(session.outputs.single.type, TensorElementType.boolean);
-    final positive = session.run({'x': Tensor.float32([-1, 0, 2, 3.5, -0.1], [5])})['positive']!;
+    final positive = session.run({
+      'x': Tensor.float32([-1, 0, 2, 3.5, -0.1], [5]),
+    })['positive']!;
     expect(positive.data, isA<Uint8List>());
     expect(positive.asBoolList(), [false, false, true, true, false]);
   });
@@ -106,8 +110,10 @@ void main() {
     );
     // The session still works afterwards.
     expect(
-      session.run({'a': Tensor.float32([1, 2, 3], [1, 3]), 'b': Tensor.float32([1, 1, 1], [1, 3])})['c']!
-          .asFloat32List(),
+      session.run({
+        'a': Tensor.float32([1, 2, 3], [1, 3]),
+        'b': Tensor.float32([1, 1, 1], [1, 3]),
+      })['c']!.asFloat32List(),
       [2, 3, 4],
     );
   });
