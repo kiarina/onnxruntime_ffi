@@ -91,7 +91,9 @@ void main(List<String> args) async {
     try {
       for (final pinned in files) {
         final cached = await _fetch(client, pinned, cache);
-        add(pinned.assetName, await _copyInto(cached, outDir));
+        final bundled = await _copyInto(cached, outDir);
+        if (code.targetOS == OS.macOS) await _resignAdHoc(bundled);
+        add(pinned.assetName, bundled);
       }
     } finally {
       client.close(force: true);
@@ -136,17 +138,33 @@ Future<File> _fetch(HttpClient client, PinnedFile pinned, Directory cache) async
   return file;
 }
 
-/// Copies [source] into [dir] unless an identical copy is there.
+/// Copies [source] into [dir].
 Future<File> _copyInto(File source, Directory dir) async {
   if (!source.existsSync()) throw ArgumentError('onnxruntime_ffi: ${source.path} does not exist.');
-  final name = source.uri.pathSegments.last;
-  final target = File.fromUri(dir.uri.resolve(name));
-  if (target.existsSync() &&
-      target.lengthSync() == source.lengthSync() &&
-      target.lastModifiedSync().isAfter(source.lastModifiedSync())) {
-    return target;
+  return source.copy(dir.uri.resolve(source.uri.pathSegments.last).toFilePath());
+}
+
+/// Replaces Microsoft's signature of a macOS library with an ad-hoc one.
+///
+/// `dart` re-signs bundled dylibs ad hoc (`codesign --force --sign -`), and
+/// the codesign of some Xcode versions refuses to replace the signature of
+/// the 1.32.0 dylib ("timestamps differ by 181 seconds": its signing time and
+/// its timestamp are 3 minutes apart). codesign_allocate drops the signature
+/// without checking it; an arm64 dylib must then be signed again to load.
+Future<void> _resignAdHoc(File dylib) async {
+  final stripped = File('${dylib.path}.unsigned');
+  for (final (tool, args) in [
+    ('/usr/bin/codesign_allocate', ['-i', dylib.path, '-r', '-o', stripped.path]),
+    ('/usr/bin/codesign', ['--force', '--sign', '-', stripped.path]),
+  ]) {
+    final result = await Process.run(tool, args);
+    if (result.exitCode != 0) {
+      if (stripped.existsSync()) await stripped.delete();
+      print('onnxruntime_ffi: keeping the original signature; $tool failed: ${result.stderr}');
+      return;
+    }
   }
-  return source.copy(target.path);
+  await stripped.rename(dylib.path);
 }
 
 Future<String> _sha256(File file) async => (await sha256.bind(file.openRead()).first).toString();
