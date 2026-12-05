@@ -1,0 +1,9 @@
+name: onnxruntime_ffi_ffigen
+description: Generates lib/src/bindings.g.dart from the pinned onnxruntime_c_api.h.
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dev_dependencies:
+  ffigen: ^23.0.0
