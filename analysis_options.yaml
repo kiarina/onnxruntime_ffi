@@ -2,3 +2,8 @@ include: package:lints/recommended.yaml
 
 formatter:
   page_width: 110
+
+analyzer:
+  exclude:
+    # A separate package (its own pubspec) that needs `dart pub get` there first.
+    - tool/ffigen/**
