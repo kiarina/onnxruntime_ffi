@@ -9,6 +9,7 @@
 /// ```
 library;
 
+export 'src/cpu.dart' show performanceCoreCount;
 export 'src/errors.dart' show OrtException, OrtLoadException;
 export 'src/options.dart';
 export 'src/runtime.dart' show OnnxRuntime, Session, TensorInfo;
