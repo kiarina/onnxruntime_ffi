@@ -3,7 +3,7 @@ description: >-
   ONNX Runtime for Dart without Flutter, through dart:ffi. Pick the execution
   provider (CPU, DirectML on Windows, CoreML); the build hook downloads the
   official binaries and checks their SHA-256.
-version: 0.1.0-dev
+version: 0.1.0
 repository: https://github.com/kiarina/onnxruntime_ffi
 issue_tracker: https://github.com/kiarina/onnxruntime_ffi/issues
 topics: [onnx, onnxruntime, machine-learning, ffi, directml]

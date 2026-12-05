@@ -13,7 +13,7 @@
 
 ## Status
 
-0.1.0-dev. Checked on:
+0.1.0. Checked on:
 
 | Platform | Library bundled by default | Tests | Execution providers checked |
 |---|---|---|---|

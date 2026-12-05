@@ -1,4 +1,4 @@
-## 0.1.0-dev
+## 0.1.0
 
 - `OnnxRuntime` loads the library bundled by the build hook, or one at a path, and negotiates the C API version
   (`min(ORT_API_VERSION, the library's minor version)`), so the DirectML build 1.24 and the CPU build 1.32 both work.
