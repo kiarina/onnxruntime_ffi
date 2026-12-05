@@ -1,0 +1,12 @@
+# .pubignore replaces .gitignore for the archive, so the build outputs must be listed here too.
+build/
+.dart_tool/
+pubspec.lock
+.DS_Store
+__pycache__/
+.github/
+tasks/
+AGENTS.md
+CLAUDE.md
+tool/
+third_party/onnxruntime/include/
