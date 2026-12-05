@@ -18,6 +18,11 @@ jobs:
       - uses: dart-lang/setup-dart@v1.8.2
         with:
           sdk: stable
+      # dart re-signs the bundled dylib (codesign --force), and codesign refuses when the clock is off, as it has
+      # been on macOS runners ("timestamps differ by 181 seconds - check your system clock").
+      - name: Sync the clock
+        if: runner.os == 'macOS'
+        run: sudo sntp -sS time.apple.com || true
       - run: dart pub get
       - run: dart analyze --fatal-infos
       - run: dart test --reporter expanded
