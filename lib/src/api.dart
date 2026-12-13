@@ -143,6 +143,36 @@ final class Api {
   late final getValueType =
       _t.GetValueType.asFunction<_Status Function(Pointer<OrtValue>, Pointer<UnsignedInt>)>();
   late final releaseValue = _t.ReleaseValue.asFunction<void Function(Pointer<OrtValue>)>();
+  Pointer<NativeFunction<Void Function(Pointer<Void>)>> get releaseValuePointer => _t.ReleaseValue.cast();
+  late final createTensorWithDataAsOrtValue =
+      _t.CreateTensorWithDataAsOrtValue.asFunction<
+        _Status Function(
+          Pointer<OrtMemoryInfo>,
+          Pointer<Void>,
+          int,
+          Pointer<Int64>,
+          int,
+          int,
+          Pointer<Pointer<OrtValue>>,
+        )
+      >();
+  late final createCpuMemoryInfo =
+      _t.CreateCpuMemoryInfo.asFunction<_Status Function(int, int, Pointer<Pointer<OrtMemoryInfo>>)>();
+  late final releaseMemoryInfo = _t.ReleaseMemoryInfo.asFunction<void Function(Pointer<OrtMemoryInfo>)>();
+
+  late final createIoBinding =
+      _t.CreateIoBinding.asFunction<_Status Function(Pointer<OrtSession>, Pointer<Pointer<OrtIoBinding>>)>();
+  late final releaseIoBinding = _t.ReleaseIoBinding.asFunction<void Function(Pointer<OrtIoBinding>)>();
+  Pointer<NativeFunction<Void Function(Pointer<Void>)>> get releaseIoBindingPointer =>
+      _t.ReleaseIoBinding.cast();
+  late final bindInput =
+      _t.BindInput.asFunction<_Status Function(Pointer<OrtIoBinding>, Pointer<Char>, Pointer<OrtValue>)>();
+  late final bindOutput =
+      _t.BindOutput.asFunction<_Status Function(Pointer<OrtIoBinding>, Pointer<Char>, Pointer<OrtValue>)>();
+  late final runWithBinding =
+      _t.RunWithBinding.asFunction<
+        _Status Function(Pointer<OrtSession>, Pointer<OrtRunOptions>, Pointer<OrtIoBinding>)
+      >();
 
   late final run =
       _t.Run.asFunction<
