@@ -11,6 +11,8 @@ import 'library.dart';
 import 'options.dart';
 import 'tensor.dart';
 
+part 'native.dart';
+
 const _onnxTypeTensor = 1;
 const _executionSequential = 0;
 
@@ -193,6 +195,70 @@ final class OnnxRuntime {
     );
   }
 
+  /// A tensor of [type] and [shape] in memory from ONNX Runtime's CPU
+  /// allocator, for [Session.bind]. Its elements start out undefined; write
+  /// them through [NativeTensor.data].
+  NativeTensor allocateTensor(TensorElementType type, List<int> shape) {
+    _checkOpen();
+    _checkNativeShape(type, shape);
+    return using((arena) {
+      final out = arena<Pointer<OrtValue>>();
+      _api.check(
+        _api.createTensorAsOrtValue(
+          _api.allocator,
+          _nativeShape(shape, arena),
+          shape.length,
+          type.onnxValue,
+          out,
+        ),
+      );
+      final value = out.value;
+      final data = arena<Pointer<Void>>();
+      try {
+        _api.check(_api.getTensorMutableData(value, data));
+      } catch (_) {
+        _api.releaseValue(value);
+        rethrow;
+      }
+      return NativeTensor._(_api, type, shape, value, data.value, owned: true);
+    });
+  }
+
+  /// A tensor of [type] and [shape] over native memory you own, starting at
+  /// [data] (CPU memory, at least as many bytes as the shape needs, aligned
+  /// for the element type). Nothing is copied: ONNX Runtime reads and writes
+  /// [data] directly.
+  ///
+  /// The tensor does not own [data]. Keep it alive, and do not move or free
+  /// it, until the tensor and every binding that uses it are closed.
+  NativeTensor wrapTensor(TensorElementType type, Pointer<Void> data, List<int> shape) {
+    _checkOpen();
+    _checkNativeShape(type, shape);
+    if (data == nullptr) throw ArgumentError.value(data, 'data', 'must not be null');
+    final bytes = shape.fold(1, (a, b) => a * b) * type.byteSize;
+    return using((arena) {
+      final infoOut = arena<Pointer<OrtMemoryInfo>>();
+      _api.check(_api.createCpuMemoryInfo(_ortDeviceAllocator, _ortMemTypeDefault, infoOut));
+      try {
+        final out = arena<Pointer<OrtValue>>();
+        _api.check(
+          _api.createTensorWithDataAsOrtValue(
+            infoOut.value,
+            data,
+            bytes,
+            _nativeShape(shape, arena),
+            shape.length,
+            type.onnxValue,
+            out,
+          ),
+        );
+        return NativeTensor._(_api, type, shape, out.value, data, owned: false);
+      } finally {
+        _api.releaseMemoryInfo(infoOut.value); // the tensor keeps its own copy
+      }
+    });
+  }
+
   /// Closes the sessions that are still open, then the environment.
   void close() {
     if (_closed) return;
@@ -253,6 +319,7 @@ final class Session implements Finalizable {
 
   final OnnxRuntime _runtime;
   final Pointer<OrtSession> _session;
+  final _bindings = <WeakReference<IoBinding>>{};
   bool _closed = false;
 
   Api get _api => _runtime._api;
@@ -300,10 +367,65 @@ final class Session implements Finalizable {
     });
   }
 
-  /// Releases the session. Further calls do nothing.
+  /// [OnnxRuntime.allocateTensor] for this session's runtime.
+  NativeTensor allocateTensor(TensorElementType type, List<int> shape) =>
+      _runtime.allocateTensor(type, shape);
+
+  /// Binds [inputs] and [outputs] (by name) to this session once, for running
+  /// it again and again with [IoBinding.run]: ONNX Runtime reads the inputs
+  /// from, and writes the outputs into, the tensors' own memory, with nothing
+  /// allocated or copied per run.
+  ///
+  /// Every model input must be bound. [outputs] may be any non-empty subset
+  /// of the model's outputs; the others are not computed unless a bound one
+  /// needs them. Each tensor's element type must match the model's, and its
+  /// shape too, where a dimension the model leaves free (-1) takes the
+  /// tensor's size. The outputs' shapes must be what the model produces for
+  /// those inputs, or [IoBinding.run] throws an [OrtException].
+  ///
+  /// Closing the session closes its bindings.
+  IoBinding bind({required Map<String, NativeTensor> inputs, required Map<String, NativeTensor> outputs}) {
+    if (_closed) throw StateError('Session is closed');
+    _checkBound('input', inputs, this.inputs);
+    _checkBound('output', outputs, this.outputs);
+    final missing = [
+      for (final i in this.inputs)
+        if (!inputs.containsKey(i.name)) i.name,
+    ];
+    if (missing.isNotEmpty) throw ArgumentError('inputs ${missing.join(', ')} are not bound');
+    if (outputs.isEmpty) throw ArgumentError('bind at least one output');
+    return using((arena) {
+      final out = arena<Pointer<OrtIoBinding>>();
+      _api.check(_api.createIoBinding(_session, out));
+      final native = out.value;
+      try {
+        for (final MapEntry(:key, :value) in inputs.entries) {
+          _api.check(_api.bindInput(native, key.toNativeUtf8(allocator: arena).cast(), value._value));
+        }
+        for (final MapEntry(:key, :value) in outputs.entries) {
+          _api.check(_api.bindOutput(native, key.toNativeUtf8(allocator: arena).cast(), value._value));
+        }
+      } catch (_) {
+        _api.releaseIoBinding(native);
+        rethrow;
+      }
+      final binding = IoBinding._(this, native, inputs, outputs);
+      _bindings
+        ..removeWhere((ref) => ref.target == null)
+        ..add(WeakReference(binding));
+      return binding;
+    });
+  }
+
+  /// Releases the session, and closes its bindings first. Further calls do
+  /// nothing.
   void close() {
     if (_closed) return;
     _closed = true;
+    for (final ref in _bindings) {
+      ref.target?.close();
+    }
+    _bindings.clear();
     _finalizerFor(_api).detach(this);
     _api.releaseSession(_session);
   }

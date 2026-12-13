@@ -44,6 +44,16 @@ CPU・CoreML・DirectML の比較と、fonnx の生成物を借りた最小の F
   実行時に `OrtLoadException` で理由と `OnnxRuntime.open` を案内する
 - テンソルは Dart のメモリに持つ。入力は `CreateTensorAsOrtValue`（既定の allocator）で作って写し、出力は写してすぐ `ReleaseValue` する。
   1 回の `run` で作ったものは `run` の中で全部解放する（`many runs do not grow memory` のテストで見ている）。bool は 1 要素 1 バイト
+- **ネイティブのメモリに置くテンソルは別の口（opt-in）にする。** `Tensor` と `Session.run` は上のまま変えない。毎フレーム同じ形で回す人のために:
+  - `NativeTensor`: `OnnxRuntime.allocateTensor`（`Session.allocateTensor` も同じ）は `CreateTensorAsOrtValue`（既定の allocator）で 1 度だけ確保し、
+    `GetTensorMutableData` の指す先を `data`（typed list の view）として見せる。`wrapTensor` は呼ぶ側のメモリを `CreateTensorWithDataAsOrtValue`
+    （`CreateCpuMemoryInfo` はその場で作って解放する）で包むだけで、そのメモリは持たない。どちらも `close` まで生き、忘れたら `NativeFinalizer`（`ReleaseValue`）
+  - `IoBinding`: `Session.bind` が `CreateIoBinding`・`BindInput`・`BindOutput` を 1 度だけ呼び、`run` は `RunWithBinding` だけ（確保も写しも無い）。
+    model の入力は全部束ねる。出力は一部でよい。型と形は `bind` の時に確かめ、名前を挙げて `ArgumentError` にする（-1 の次元はテンソルの大きさを受け入れる）
+  - 寿命: view は `close` の後に使わない（`data` は `StateError`。前に取った view は守れないので dartdoc に書いた）。束ねた出力は毎回の `run` で上書きされるので、
+    残す・別の isolate へ送るときは `toTensor()` で写す。binding はテンソルを持たない: `run` は閉じたテンソルがあれば `StateError`。
+    `Session.close()` は自分の binding を先に閉じる（`WeakReference` で追う）。binding にも `NativeFinalizer`（`ReleaseIoBinding`）
+  - 使う関数はどれも API 16 より前からある（`CreateTensorWithDataAndDeleterAsOrtValue` のような新しいものは使わない）
 - セッションは `close()` か、忘れたら `NativeFinalizer`（`ReleaseSession`）で解放する。`OrtEnv` には finalizer を付けない
   （セッションより先に解放されると危ないため）。`OnnxRuntime.close()` が開いているセッションを閉じてから env を解放する
 - エラーは `OrtStatus` を `OrtException`（コードと ONNX Runtime の文）にする。読み込みの失敗は `OrtLoadException`
@@ -52,6 +62,7 @@ CPU・CoreML・DirectML の比較と、fonnx の生成物を借りた最小の F
 ## 検証
 
 - `dart analyze` と `dart test`（`test/models/` の小さな ONNX。足し算・int64・bool の出力・複数の出力・float16 と int32・形の誤り・hook の Range の取り出し）
+- `NativeTensor`・`IoBinding` は `test/native_test.dart`（`Session.run` と同じ結果・複数の出力と一部の出力・形と型と名前の誤り・閉じた後・メモリが増えないこと・CoreML）。
 - 例: `dart run example/onnxruntime_ffi_example.dart [cpu|directml|coreml] [model.onnx]` と、`dart build cli -t example/onnxruntime_ffi_example.dart -o build/example`
   でできた `build/example/bundle/bin/onnxruntime_ffi_example` を別のディレクトリから動かす
 - macOS: 手元でそのまま。CoreML のテストも走る

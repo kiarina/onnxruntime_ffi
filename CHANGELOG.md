@@ -1,3 +1,15 @@
+## 0.2.0
+
+- Opt-in native buffers for running a model again and again without allocating or copying. `Session.run` and `Tensor`
+  are unchanged.
+  - `NativeTensor`: a tensor in native memory, made once with `OnnxRuntime.allocateTensor` / `Session.allocateTensor`
+    (ONNX Runtime's CPU allocator) or `OnnxRuntime.wrapTensor` (memory you own). `data` is a typed-list view of that
+    memory; `toTensor()` copies it into Dart memory. Released by `close()` or a finalizer.
+  - `Session.bind(inputs:, outputs:)` returns an `IoBinding` (ONNX Runtime's IO binding): inputs and outputs are bound
+    once, and `IoBinding.run()` reads and writes the tensors in place. Names, element types and shapes are checked at
+    `bind`. Closing a session closes its bindings.
+  - Every function used exists since C API version 16, so the DirectML build (1.24.4) supports it too.
+
 ## 0.1.1
 
 - `performanceCoreCount()`: the number of performance cores on a hybrid CPU (Windows, and Linux on Intel hybrid CPUs),

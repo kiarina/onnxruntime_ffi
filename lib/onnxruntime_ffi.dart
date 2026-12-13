@@ -12,5 +12,5 @@ library;
 export 'src/cpu.dart' show performanceCoreCount;
 export 'src/errors.dart' show OrtException, OrtLoadException;
 export 'src/options.dart';
-export 'src/runtime.dart' show OnnxRuntime, Session, TensorInfo;
+export 'src/runtime.dart' show IoBinding, NativeTensor, OnnxRuntime, Session, TensorInfo;
 export 'src/tensor.dart' show Tensor, TensorElementType, doubleToHalf, halfToDouble;

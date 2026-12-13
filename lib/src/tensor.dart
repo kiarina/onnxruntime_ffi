@@ -48,6 +48,8 @@ enum TensorElementType {
 ///
 /// Inputs are copied into ONNX Runtime when a session runs, and outputs are
 /// copied out, so a [Tensor] never points into native memory.
+/// To reuse buffers in native memory across runs instead, see `NativeTensor`
+/// and `Session.bind`.
 final class Tensor {
   /// A tensor of [type] whose [data] holds the elements in row-major order.
   /// [data]'s element size must match [type] (for example a [Float32List]

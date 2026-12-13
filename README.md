@@ -61,13 +61,46 @@ ort.close();
 - Tensors hold Dart typed data: `Tensor.float32`, `float64`, `float16` (from doubles, or `float16Bits` from raw bits),
   `int64`, `int32`, `int8`, `uint8` and `boolean`, or `Tensor(type, typedData, shape)` for the rest. Read them back with
   `asFloat32List()`, `asInt64List()`, `asBoolList()` (bool tensors are one byte per element), `float16ToDoubles()` and
-  so on. Inputs are copied into ONNX Runtime and outputs are copied out, so nothing points into native memory.
+  so on. Inputs are copied into ONNX Runtime and outputs are copied out, so nothing points into native memory (see
+  [Reusing native buffers](#reusing-native-buffers) for the opt-in alternative).
 - Errors from ONNX Runtime are `OrtException`s carrying its error code and message.
 - `close()` releases a session. A session you forget is released when it is garbage collected. `ort.close()` closes the
   sessions that are still open.
 - `run` is synchronous: it blocks the isolate for as long as the model runs.
 
 [example/onnxruntime_ffi_example.dart](example/onnxruntime_ffi_example.dart) is a complete program.
+
+## Reusing native buffers
+
+For a model you run again and again on inputs of the same shape (every camera frame, say), you can skip the per-run
+allocation and copies of `run`: allocate the tensors once in native memory and bind them to the session (ONNX
+Runtime's IO binding). This is opt-in; `run` and `Tensor` work as before.
+
+```dart
+final input = session.allocateTensor(TensorElementType.uint8, [1, 1, 736, 1312]);
+final output = session.allocateTensor(TensorElementType.uint8, [1, 1, 736, 1312]);
+final binding = session.bind(inputs: {'gray': input}, outputs: {'probability': output});
+
+// every frame:
+fillPixels(input.asUint8List()); // write straight into the input's native memory
+binding.run();                   // no allocation, no copies
+postprocess(output.asUint8List()); // read straight from the output's native memory
+
+binding.close();
+input.close();
+output.close();
+```
+
+- A `NativeTensor`'s `data` (and `asFloat32List()` and so on) is a view of native memory, not a copy. Don't use it
+  after `close()`, and keep the tensor (or its binding) alive while you use its views. A bound output is overwritten by
+  the next run; `toTensor()` copies it into an ordinary `Tensor` when you need to keep it or send it to another
+  isolate.
+- `bind` checks names, element types and shapes (a free dimension takes the tensor's size), and needs every input but
+  any subset of the outputs. The output tensors must have the shapes the model produces for those inputs.
+- `ort.wrapTensor(type, pointer, shape)` makes a tensor over native memory you own (from another native library, for
+  example), without copying. Keep that memory alive until the tensor and its bindings are closed.
+- `binding.close()` releases the binding but not its tensors. Closing the session closes its bindings. Tensors and
+  bindings you forget are released when they are garbage collected.
 
 ## Choosing an execution provider
 
